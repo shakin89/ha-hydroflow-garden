@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component
+# Version pinned by the Home Assistant release that the package above installs.
+# Newer releases break the test setup; update both together.
+habluetooth==7.1.2
