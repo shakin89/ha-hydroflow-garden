@@ -55,7 +55,7 @@ HydroFlow Garden è quello strato mancante, realizzato come integrazione nativa.
 | Facoltativo | A cosa serve |
 |---|---|
 | [Smart Irrigation](https://github.com/jeroenterheerdt/HAsmartirrigation) | Durate per zona calcolate dal meteo |
-| [apexcharts-card](https://github.com/RomRider/apexcharts-card) | Grafico storico nella vista *Zone*. Senza, il grafico non viene mostrato. |
+| Una card grafici: [apexcharts-card](https://github.com/RomRider/apexcharts-card), [echarts-card](https://github.com/tvcsantos/echarts-card) (5.0 o successiva) oppure [ha-echarts-card](https://github.com/maciejparol/ha-echarts-card) | Grafico storico nella vista *Zone*. Senza, il grafico non viene mostrato. Dopo averne installata una, rigenera la dashboard. |
 | Un'entità `weather` con previsioni giornaliere | Skip pioggia giornaliero e sensori di previsione |
 
 ## Installazione
@@ -257,7 +257,7 @@ data:
 - Fino a 9 programmi e 99 zone per controller. Gli id sono fissi: cambiare l'id di una zona o di un
   programma ne crea una nuova, con valori e storico propri.
 - Può esistere una sola voce di HydroFlow Garden.
-- La dashboard generata richiede `button-card`; `apexcharts-card` è opzionale.
+- La dashboard generata richiede `button-card`; la card grafici è opzionale.
 - Lo skip pioggia richiede un'entità `weather` con previsioni giornaliere che includano `precipitation`
   e `precipitation_probability`.
 - Notifiche, nomi delle entità e dashboard esistono solo in italiano e inglese (inglese per le altre lingue).

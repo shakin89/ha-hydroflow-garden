@@ -7,6 +7,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 import yaml
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.setup import async_setup_component
@@ -509,16 +510,38 @@ async def test_rain_skip(hass: HomeAssistant) -> None:
     assert hass.states.get("sensor.iu_alpha_suspend_reason").state == "none"
 
 
-async def test_dashboard_render_without_apexcharts() -> None:
+@pytest.mark.parametrize(("chart", "card"), [
+    ("apexcharts", "custom:apexcharts-card"),
+    ("echarts-ha", "custom:echarts-ha-card"),
+    ("echarts", "custom:echarts-card"),
+    (None, None),
+])
+async def test_dashboard_render_chart_card(chart: str | None, card: str | None) -> None:
     from custom_components.hydroflow_garden.dashboard import render_dashboard
     from custom_components.hydroflow_garden.model import Controller
 
     ctrls = [Controller.from_dict(c) for c in TOPOLOGY["controllers"]]
-    with_chart = yaml.safe_dump(render_dashboard(ctrls, "Irrigazione", _texts("en"), True))
-    without = yaml.safe_dump(render_dashboard(ctrls, "Irrigazione", _texts("en"), False))
-    assert "custom:apexcharts-card" in with_chart and "History, last days" in with_chart
-    assert "custom:apexcharts-card" not in without and "History, last days" not in without
+    cfg = render_dashboard(ctrls, "Irrigazione", _texts("en"), chart)
+    text = yaml.safe_dump(cfg)
+    expected = {"custom:button-card"} | ({card} if card else set())
+    assert set(re.findall(r"custom:[a-z-]+", text)) == expected
+    assert ("History, last days" in text) is (card is not None)
+    assert ("data_generator" in text) is (card is not None)
 
+
+@pytest.mark.parametrize(("urls", "chart"), [
+    (["/local/community/apexcharts-card/apexcharts-card.js?v=1"], "apexcharts"),
+    (["/local/community/echarts-card/echarts-card.js?v=1-v5.0.0"], "echarts-ha"),
+    (["/local/community/ha-echarts-card/echarts-card.js?v=1"], "echarts"),
+    (["/local/echarts-card.js"], "echarts"),
+    (["/local/community/echarts-card/echarts-card.js",
+      "/local/community/apexcharts-card/apexcharts-card.js"], "apexcharts"),
+    (["/local/community/button-card/button-card.js"], None),
+])
+def test_chart_card_for(urls: list[str], chart: str | None) -> None:
+    from custom_components.hydroflow_garden.dashboard import chart_card_for
+
+    assert chart_card_for(urls) == chart
 
 
 async def test_dashboard_never_overwrites_a_foreign_dashboard(hass: HomeAssistant) -> None:

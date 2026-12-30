@@ -147,13 +147,15 @@ dashboard: se l'URL appartiene a un'altra, non salva niente e un avviso di
 riparazione chiede un altro URL. Una nuova
 generazione viene salvata solo quando cambia il suo digest, oppure su
 richiesta.
-Il grafico storico della vista Zone richiede apexcharts-card: viene generato
-solo quando quella risorsa è registrata (o quando le risorse non si possono
-leggere), quindi installa la card e premi *Rigenera dashboard* per ottenerlo.
+Il grafico storico della vista Zone richiede una card grafici: apexcharts-card,
+tvcsantos/echarts-card (5.0+) o maciejparol/ha-echarts-card, in quest'ordine di
+preferenza. La variante è scelta dagli URL delle risorse (apexcharts quando non
+si possono leggere) e il grafico è omesso se nessuna è registrata, quindi
+installa una card e premi *Rigenera dashboard* per ottenerlo.
 Le modifiche manuali durano fino al successivo cambio di configurazione.
 
 Tutte le card sono button-card; le card native compaiono solo annidate dentro
-una di esse (il grafico apexcharts). Anche stepper, interruttori e selettori
+una di esse (il grafico storico). Anche stepper, interruttori e selettori
 segmentati sono button-card, quindi numberbox-card e auto-entities non servono
 più. Ogni impianto ha quattro viste: la prima mantiene il vecchio percorso
 `irrigazione-<id>`, le altre aggiungono `-programmi`, `-zone`, `-impostazioni`.

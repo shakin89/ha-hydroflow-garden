@@ -1,9 +1,15 @@
-{# "Zones" view of one controller: history chart (apexcharts-card, optional)
+{# "Zones" view of one controller: history chart (needs a chart card, optional)
 and one detail card per zone. #}
 {%- import '_macros.j2' as m with context %}
 {%- set c = ctrl.id %}
+{%- set generator %}                data_generator: |
+                  return (entity.attributes.timeline || []).map((item) => {
+                    const sd = new Date(item.start);
+                    const ed = new Date(item.end);
+                    return [sd, (ed - sd) / 60000];
+                  });{% endset %}
 {{ m.nav(ctrl, 'zones') }}
-{%- if has_apexcharts %}
+{%- if chart_card %}
 
 - type: grid
   column_span: 3
@@ -18,6 +24,7 @@ and one detail card per zone. #}
       custom_fields:
         body:
           card:
+{%- if chart_card == 'apexcharts' %}
             type: custom:apexcharts-card
             header:
               show: false
@@ -40,13 +47,7 @@ and one detail card per zone. #}
 {%- for z in ctrl.zones_v %}
               - entity: {{ z.iu }}
                 name: {{ z.name | q }}
-                data_generator: |
-                  return (entity.attributes.timeline || []).map((item) => {
-                    const sd = new Date(item.start);
-                    const ed = new Date(item.end);
-                    return [sd, (ed - sd) / 60000];
-                  });
-{%- endfor %}
+{{ generator }}{%- endfor %}
             yaxis:
               - decimals: 0
                 apex_config:
@@ -59,6 +60,66 @@ and one detail card per zone. #}
                 enabled: true
                 x:
                   format: dd MMM
+{%- elif chart_card == 'echarts-ha' %}
+            type: custom:echarts-ha-card
+            # Legend at the bottom, placed by the card itself.
+            layout: classic
+            header:
+              show: false
+            show:
+              background: false
+            graph_span: 10d
+            span:
+              start: day
+              offset: '-7day'
+            all_series_config:
+              type: column
+              group_by:
+                duration: 1d
+                func: sum
+                fill: 'null'
+              show:
+                as_duration: minute
+            now:
+              show: true
+              label: {{ t.today | q }}
+            series:
+{%- for z in ctrl.zones_v %}
+              - entity: {{ z.iu }}
+                name: {{ z.name | q }}
+{{ generator }}
+{%- endfor %}
+            yaxis:
+              - decimals: 0
+                echarts_config:
+                  name: {{ t.minutes | q }}
+{%- else %}
+            type: custom:echarts-card
+            header:
+              show: false
+            show:
+              background: false
+              legend: true
+              now_marker: true
+            graph_span: 10d
+            span:
+              start: day
+              offset: '-7d'
+            series:
+{%- for z in ctrl.zones_v %}
+              - entity: {{ z.iu }}
+                name: {{ z.name | q }}
+                type: column
+                unit: min
+                group_by:
+                  duration: 1d
+                  func: sum
+{{ generator }}
+{%- endfor %}
+            yaxis:
+              - decimals: 0
+                name: {{ t.minutes | q }}
+{%- endif %}
       grid_options:
         columns: full
 {%- endif %}

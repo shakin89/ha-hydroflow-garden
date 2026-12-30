@@ -139,13 +139,15 @@ It is therefore not listed under Settings → Dashboards. Only that dashboard
 is ever written: when the URL belongs to another one, nothing is saved and a
 repair issue asks for another URL. A new
 render is saved only when its digest changes, or on demand.
-The history chart of the Zones view needs apexcharts-card: it is rendered only
-when that resource is registered (or when the resources cannot be read), so
-install the card and press *Rigenera dashboard* to get it. Manual edits last
+The history chart of the Zones view needs a chart card: apexcharts-card,
+tvcsantos/echarts-card (5.0+) or maciejparol/ha-echarts-card, in this order of
+preference. The variant is chosen from the resource URLs (apexcharts when they
+cannot be read) and left out when none is registered, so
+install a card and press *Rigenera dashboard* to get it. Manual edits last
 until the next configuration change.
 
 Every card is a custom button-card; native cards are only nested inside one
-(the apexcharts chart). Stepper, toggles and segmented selects are
+(the history chart). Stepper, toggles and segmented selects are
 button-cards too, so numberbox-card and auto-entities are no longer needed.
 Each controller gets four views: the first keeps the old path
 `irrigazione-<id>`, the others add `-programmi`, `-zone`, `-impostazioni`.

@@ -54,7 +54,7 @@ HydroFlow Garden is that missing layer, built as a native integration.
 | Optional | What for |
 |---|---|
 | [Smart Irrigation](https://github.com/jeroenterheerdt/HAsmartirrigation) | Weather-based durations per zone |
-| [apexcharts-card](https://github.com/RomRider/apexcharts-card) | History chart in the *Zones* view. Without it the chart is left out. |
+| One chart card: [apexcharts-card](https://github.com/RomRider/apexcharts-card), [echarts-card](https://github.com/tvcsantos/echarts-card) (5.0 or newer) or [ha-echarts-card](https://github.com/maciejparol/ha-echarts-card) | History chart in the *Zones* view. Without one the chart is left out. After installing one, regenerate the dashboard. |
 | A `weather` entity with daily forecasts | Daily rain skip and the forecast sensors |
 
 ## Installation
@@ -257,7 +257,7 @@ data:
 - Up to 9 programs per controller and 99 zones per controller. The ids are fixed: changing a zone or
   program id creates a new one, with its own values and history.
 - Only one HydroFlow Garden entry can exist.
-- The generated dashboard needs `button-card`; `apexcharts-card` is optional.
+- The generated dashboard needs `button-card`; a chart card is optional.
 - Rain skip needs a `weather` entity with daily forecasts that include `precipitation` and
   `precipitation_probability`.
 - Notifications, entity names and the dashboard exist in English and Italian only (English otherwise).

@@ -220,9 +220,9 @@
     "logging_hint": "plain text file of runs and faults",
     "dashboard_heading": "Dashboard",
     "dashboard_sub": "Hand edits last until the next configuration change.",
-    "apex_on": "apexcharts-card installed",
-    "apex_off": "apexcharts-card missing: no history chart",
-    "language_follows": "Language: as Home Assistant",
+    "chart_on": "{card} installed",
+    "chart_off": "No chart card (apexcharts-card or ECharts): no history chart",
+    "language_follows": "Language: the Home Assistant system language",
     "regenerate": "Regenerate dashboard"
   }
 }

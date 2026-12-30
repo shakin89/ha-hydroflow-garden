@@ -287,11 +287,11 @@ sets the theme of the whole dashboard. #}
       custom_fields:
         chips: |
           [[[
-            const apex = {{ 'true' if has_apexcharts else 'false' }};
+            const chart = {{ 'true' if chart_card else 'false' }};
             const chip = (bg, fg, txt) => `<span class="hf-chip" style="background:${bg};color:${fg}">${txt}</span>`;
-            return `<div style="display:flex;flex-wrap:wrap;gap:6px">${apex
-              ? chip('var(--hf-primary-soft)', 'var(--hf-primary)', {{ t.apex_on | q }})
-              : chip('var(--hf-warn-soft)', 'var(--hf-warn)', {{ t.apex_off | q }})}${chip('var(--hf-inset)', 'var(--hf-text2)', {{ t.language_follows | q }})}</div>`;
+            return `<div style="display:flex;flex-wrap:wrap;gap:6px">${chart
+              ? chip('var(--hf-primary-soft)', 'var(--hf-primary)', {{ t.chart_on | replace('{card}', chart_name) | q }})
+              : chip('var(--hf-warn-soft)', 'var(--hf-warn)', {{ t.chart_off | q }})}${chip('var(--hf-inset)', 'var(--hf-text2)', {{ t.language_follows | q }})}</div>`;
           ]]]
         regen:
           card:

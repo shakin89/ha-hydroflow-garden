@@ -2,7 +2,8 @@
 
 Rendered from the Jinja templates in ``dashboard_templates/``: four views per
 controller (today, programs, zones, settings), built with custom button-card
-only; apexcharts-card is optional, for the history chart of the zones view.
+only; one chart card is optional, for the history chart of the zones view
+(apexcharts-card or one of two ECharts cards, see CHART_CARDS).
 The colours come from ``palettes.py`` and follow the theme and mode chosen
 in two hub selects, live in every card.
 
@@ -55,8 +56,13 @@ _LOGGER = logging.getLogger(__name__)
 
 TEMPLATES = Path(__file__).parent / "dashboard_templates"
 REQUIRED_CARDS = ("button-card",)
-# Optional: without it the history chart of the zones view is left out.
-APEXCHARTS = "apexcharts-card"
+# Optional: without one of these the history chart of the zones view is left
+# out. In order of preference; the key selects the variant in view_zones.
+CHART_CARDS = {
+    "apexcharts": "apexcharts-card",  # RomRider/apexcharts-card
+    "echarts-ha": "echarts-ha-card",  # tvcsantos/echarts-card, 5.0 or newer
+    "echarts": "echarts-card",  # maciejparol/ha-echarts-card
+}
 
 THEME_ENTITY = f"select.{DASHBOARD_THEME_KEY}"
 MODE_ENTITY = f"select.{DASHBOARD_MODE_KEY}"
@@ -213,7 +219,7 @@ def _env(texts: dict[str, Any]) -> jinja2.Environment:
 
 
 def render_dashboard(
-    controllers: list[Controller], title: str, texts: dict[str, Any], has_apexcharts: bool = True,
+    controllers: list[Controller], title: str, texts: dict[str, Any], chart_card: str | None = "apexcharts",
     url: str = "hydroflow-garden", theme: str | None = None, mode: str | None = None,
     notify_targets: list[str] | None = None, engine_enabled: bool = True,
 ) -> dict:
@@ -225,7 +231,7 @@ def render_dashboard(
     new render). ``engine_enabled`` False adds a warning to the Today and
     Programs views (same reload path)."""
     env = _env(texts)
-    env.globals.update(has_apexcharts=has_apexcharts, url=url, domain=DOMAIN,
+    env.globals.update(chart_card=chart_card, chart_name=CHART_CARDS.get(chart_card, ""), url=url, domain=DOMAIN,
                        notify_targets=list(notify_targets or []), engine_enabled=engine_enabled)
     background = view_background(theme, mode)
     many = len(controllers) > 1
@@ -316,10 +322,28 @@ async def _async_get_or_register(rt) -> Any:
     return dash
 
 
-def _resource_urls(rt) -> list[str] | None:
+def chart_card_for(urls: list[str]) -> str | None:
+    """Chart card to use, from the URLs of the Lovelace resources."""
+    found = set()
+    for url in urls:
+        path = url.split("?")[0]
+        if "apexcharts-card" in path:
+            found.add("apexcharts")
+        # Both ECharts cards ship echarts-card.js: the folder tells them apart.
+        # Without one (/local/echarts-card.js) it is a manual maciejparol install.
+        elif "/ha-echarts-card/" in path or path == "/local/echarts-card.js":
+            found.add("echarts")
+        elif "/echarts-card/" in path:
+            found.add("echarts-ha")
+    return next((key for key in CHART_CARDS if key in found), None)
+
+
+async def _resource_urls(rt) -> list[str] | None:
     """URLs of the Lovelace resources, None when they cannot be read."""
     data = _lovelace(rt.hass)
     try:
+        # Storage resources are loaded on first use: unloaded, the list is empty.
+        await data.resources.async_get_info()
         return [str(r.get("url", "")) for r in data.resources.async_items()]
     except Exception:  # noqa: BLE001 - resources not loaded yet, or YAML mode
         return None
@@ -345,11 +369,11 @@ async def async_generate_dashboard(rt, force: bool = True) -> bool:
     When the URL belongs to another dashboard nothing is written: a repair
     issue is raised, and with ``force`` (button / service) an error too."""
     hass = rt.hass
-    urls = _resource_urls(rt)
+    urls = await _resource_urls(rt)
     # Unknown resources: keep the chart rather than silently drop it.
-    has_apex = urls is None or any(APEXCHARTS in u for u in urls)
+    chart = "apexcharts" if urls is None else chart_card_for(urls)
     config = await hass.async_add_executor_job(
-        render_dashboard, rt.controller_list, rt.dashboard_title, rt.texts.data["dashboard"], has_apex,
+        render_dashboard, rt.controller_list, rt.dashboard_title, rt.texts.data["dashboard"], chart,
         rt.options[CONF_DASHBOARD_URL], rt.values.get(DASHBOARD_THEME_KEY), rt.values.get(DASHBOARD_MODE_KEY),
         _notify_targets(rt), rt.engine_enabled)
     digest = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
