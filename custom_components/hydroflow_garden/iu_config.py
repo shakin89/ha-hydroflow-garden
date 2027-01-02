@@ -19,8 +19,9 @@ Rules kept from the generator:
   on which exactly that set runs. Every weekday falls in ONE sequence: the
   sequences of a program share its time, and IU would start two sequences on
   the same day in parallel (valves open together).
-* ``sequence_id`` slots are fixed: program N owns ``(N-1)*zones+1 ..
-  N*zones``. The IU *entity* ``..._s<M>`` is positional, not the sequence_id:
+* ``sequence_id`` slots are fixed: a program has one per possible set of
+  zones, at most 7, and program N starts at ``(N-1)*stride+1``, where stride
+  is the larger of the zone count and the slot count. The IU *entity* ``..._s<M>`` is positional, not the sequence_id:
   never derive entity ids from the slot.
 * Eco: the zone duration set by the user is the total; it is split over the
   cycles (``repeat``), with ``delay`` = soak seconds between cycles.
@@ -30,7 +31,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -45,8 +45,6 @@ from .const import (
     WEEKDAY_CODES,
 )
 from .model import Controller, Program, eid, slugify
-
-_LOGGER = logging.getLogger(__name__)
 
 Getter = Callable[[str], Any]
 
@@ -88,7 +86,6 @@ def _schedule_time(get: Getter, ctrl: Controller, prog: Program) -> str | dict:
 
 def build_controller(get: Getter, ctrl: Controller) -> dict:
     c = ctrl.id
-    n_zones = len(ctrl.zones)
     sequences: list[dict] = []
 
     for p in ctrl.programs:
@@ -121,14 +118,7 @@ def build_controller(get: Getter, ctrl: Controller) -> dict:
             if day_zones:
                 sets_to_days.setdefault(day_zones, []).append(d)
 
-        slot_base = (p.id - 1) * n_zones + 1
         for idx, (day_zones, days) in enumerate(sets_to_days.items()):
-            if idx >= n_zones:
-                _LOGGER.warning(
-                    "%s P%s: %s zone/day combinations exceed the %s slots, days %s ignored",
-                    c, p.id, len(sets_to_days), n_zones, days,
-                )
-                continue
             schedule: dict[str, Any] = {
                 "name": f"Schedule P{p.id} #{idx + 1}",
                 "time": time_value,
@@ -137,7 +127,7 @@ def build_controller(get: Getter, ctrl: Controller) -> dict:
             if months:
                 schedule["month"] = months
             sequences.append({
-                "sequence_id": str(slot_base + idx),
+                "sequence_id": slot_id(ctrl, p, idx),
                 "name": f"P{p.id} {p.name} #{idx + 1}",
                 "enabled": prog_enabled,
                 "repeat": repeat,
@@ -181,13 +171,16 @@ _PLACEHOLDER_DURATION = "00:01:00"  # always replaced by adjust_time
 
 def slot_id(ctrl: Controller, prog: Program, idx: int) -> str:
     """``sequence_id`` of slot ``idx`` (0-based) of ``prog``."""
-    return str((prog.id - 1) * len(ctrl.zones) + idx + 1)
+    # With 7 zones or more the stride is the zone count, as it has always
+    # been: their file stays as it is.
+    stride = max(len(ctrl.zones), slots_per_program(ctrl))
+    return str((prog.id - 1) * stride + idx + 1)
 
 
 def slots_per_program(ctrl: Controller) -> int:
-    """Slots a program can use: one per distinct set of zones, and every
-    weekday is in one set only, so never more than 7."""
-    return min(len(WEEKDAY_CODES), len(ctrl.zones))
+    """Slots a program can use: one per distinct non-empty set of zones, and
+    every weekday is in one set only, so never more than 7."""
+    return min(len(WEEKDAY_CODES), 2 ** len(ctrl.zones) - 1)
 
 
 def schedule_id(ctrl: Controller, slot: str) -> str:

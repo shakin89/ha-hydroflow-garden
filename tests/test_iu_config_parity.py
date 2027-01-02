@@ -19,6 +19,7 @@ from custom_components.hydroflow_garden.const import LEGACY_OPTIONS
 from custom_components.hydroflow_garden.model import (
     KIND_NUMBER,
     KIND_SWITCH,
+    WEEKDAY_CODES,
     Controller,
     Program,
     Zone,
@@ -110,6 +111,19 @@ def test_parity_random(seed: int) -> None:
     states, values = _random_states(rng)
     expected = _render_reference(states)
     got = iu_config.build_config(values.get, CONTROLLERS)
+    # Deliberate deviation: the generator had one slot per zone and dropped the
+    # days of any further set of zones. With fewer than 7 zones (beta) there are
+    # now more slots, so the ids differ and those days get their own sequence.
+    for ctrl, want, have in zip(CONTROLLERS, expected["controllers"], got["controllers"]):
+        if len(ctrl.zones) >= len(WEEKDAY_CODES):
+            continue
+        have["sequences"] = [
+            s for s in have.get("sequences", []) if int(s["name"].split("#")[1]) <= len(ctrl.zones)
+        ]
+        for seq in [*have["sequences"], *(want.get("sequences") or [])]:
+            del seq["sequence_id"]
+        if not have["sequences"]:
+            del have["sequences"]
     assert got == expected
 
 
@@ -224,3 +238,43 @@ def test_structure_yaml_has_digest_and_unique_schedule_ids() -> None:
     for c, ctrl in zip(cfg["controllers"], CONTROLLERS):
         assert c["user"]["hydroflow_structure"] == iu_config.structure_digest(values.get, ctrl)
         assert all(s["schedules"][0]["enabled"] is False for s in c["sequences"])
+
+
+@pytest.mark.parametrize("n_zones", range(1, 9))
+def test_no_weekday_is_dropped(n_zones: int) -> None:
+    """Every zone waters on every day it is set to, however many distinct
+    sets of zones the week has (with 2-6 zones they can outnumber the zones)."""
+    ctrl = Controller(
+        id="gamma", name="Gamma", iu_controller_id="gamma", entity_id="switch.pump",
+        zones=tuple(Zone(i, f"Zone {i}", f"switch.valve_{i}") for i in range(1, n_zones + 1)),
+        programs=(Program(1, "Morning", "06:00"), Program(2, "Evening", "20:00")),
+    )
+    values = {spec.key: spec.default for spec in controller_specs(ctrl)}
+    # day d waters the zones of the bits of d + 1: as many distinct sets as
+    # the zones allow, up to 7
+    want = {
+        day: [z.id for z in ctrl.zones if (d % (2**n_zones - 1) + 1) >> (z.id - 1) & 1]
+        for d, day in enumerate(WEEKDAY_CODES)
+    }
+    for prog in ctrl.programs:
+        for zone in ctrl.zones:
+            key = f"iu_gamma_p{prog.id}_z{zone.id}"
+            values[f"{key}_enabled"] = True
+            for day in WEEKDAY_CODES:
+                values[f"{key}_{day}"] = zone.id in want[day]
+
+    built = iu_config.build_controller(values.get, ctrl)
+    for prog in ctrl.programs:
+        got = {
+            day: [z["zone_id"] for z in seq["zones"]]
+            for seq in built["sequences"] if seq["name"].startswith(f"P{prog.id} ")
+            for day in seq["schedules"][0]["weekday"]
+        }
+        assert got == want
+
+    structure = iu_config.build_structure(values.get, [ctrl])["controllers"][0]["sequences"]
+    slots = [s["sequence_id"] for s in structure]
+    assert len(slots) == len(set(slots))
+    assert {s["sequence_id"] for s in built["sequences"]} <= set(slots)
+    ids = [s["schedules"][0]["schedule_id"] for s in structure]
+    assert len(ids) == len(set(ids))

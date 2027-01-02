@@ -76,8 +76,11 @@ A program's zones can each have different weekdays. For every weekday the
 builder computes the set of zones that run, then groups days with the same set
 into one sequence. Each weekday belongs to exactly one sequence. All sequences
 of a program share its start time, so if two of them had the same weekday, IU
-would start them in parallel. `sequence_id` slots are fixed: program N owns
-`(N-1)*zones+1 .. N*zones`.
+would start them in parallel. `sequence_id` slots are fixed: a program has one per possible set
+of zones (1, 3, then 7 from three zones on) and program N starts at
+`(N-1)*stride+1`, where stride is the larger of the zone count and the slot
+count. Up to 0.4.3 there was one slot per zone, so with 2 to 6 zones the days
+of any further set were never watered.
 
 ## Timed actions are anchored on IU's own next start
 

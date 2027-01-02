@@ -79,8 +79,11 @@ giorno il builder calcola l'insieme delle zone che irrigano, poi raggruppa in
 un'unica sequenza i giorni con lo stesso insieme. Ogni giorno appartiene a
 esattamente una sequenza. Tutte le sequenze di un programma condividono il suo
 orario di partenza, quindi se due avessero lo stesso giorno IU le avvierebbe in
-parallelo. Gli slot di `sequence_id` sono fissi: il programma N possiede
-`(N-1)*zone+1 .. N*zone`.
+parallelo. Gli slot di `sequence_id` sono fissi: un programma ne ha uno per ogni
+insieme di zone possibile (1, 3, poi 7 da tre zone in su) e il programma N
+parte da `(N-1)*passo+1`, dove il passo è il maggiore tra numero di zone e
+numero di slot. Fino alla 0.4.3 c'era uno slot per zona, quindi con 2–6 zone i
+giorni di un insieme in più non venivano mai irrigati.
 
 ## Le azioni temporizzate si ancorano alla prossima partenza di IU
 

@@ -139,7 +139,7 @@ async def test_sync_pushes_only_changes(hass: HomeAssistant) -> None:
     _iu_loads(hass, _digest(hass), digest_b=None)  # alpha only: beta stays outdated
     await _settle(hass)
     loads = list(calls["load_schedule"])
-    assert sorted(c.data["schedule_id"] for c in loads) == [f"hf_alpha_s{i}" for i in range(1, 5)]
+    assert sorted(c.data["schedule_id"] for c in loads) == [f"hf_alpha_s{i}" for i in range(1, 7)]
     assert any(c.data.get("weekday") == ["tue"] and c.data["time"] == "04:00" for c in loads)
     assert {c.data["entity_id"] for c in calls["adjust_time"]} == {MASTER_A}
     assert calls["reload"] == []
@@ -153,7 +153,7 @@ async def test_sync_pushes_only_changes(hass: HomeAssistant) -> None:
         "load_schedule": 0, "enable": 0, "disable": 0, "reload": 0}
     new = [c.data for c in calls["adjust_time"][sent["adjust_time"]:]]
     assert new and all(d["zones"] == [1] and d["actual"] == "00:17:00" for d in new)
-    assert {sq for d in new for sq in d["sequence_id"]} <= {"1", "2"}  # slots of P1
+    assert {sq for d in new for sq in d["sequence_id"]} <= {"1", "2", "3"}  # slots of P1
 
     # IU reloaded its file: it forgot load_schedule, everything goes again
     await hass.services.async_call("irrigation_unlimited", "reload", {}, blocking=True)
@@ -258,7 +258,7 @@ async def test_si_adjust_goes_to_the_program_slots(hass: HomeAssistant) -> None:
     new = [c.data for c in calls["adjust_time"][sent:]]
     assert new and all(d["entity_id"] == MASTER_A and d["zones"] == [1] and d["actual"] == "00:15:00"
                        for d in new)
-    assert {sq for d in new for sq in d["sequence_id"]} <= {"1", "2"}  # slots of P1 only
+    assert {sq for d in new for sq in d["sequence_id"]} <= {"1", "2", "3"}  # slots of P1 only
     planned = hass.states.get("sensor.iu_controller_alpha_z1_lawn_programmato")
     assert planned.state == "900" and planned.attributes["adjustment"] == "=00:15:00"
 
